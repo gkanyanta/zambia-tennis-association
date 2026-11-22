@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import bcrypt from 'bcryptjs';
 import { generateNextZPIN, zpinExists } from '../utils/generateZPIN.js';
+import { enqueuePlayer } from '../services/wtn/syncWorker.js';
 
 // @desc    Get all users (admin only)
 // @route   GET /api/users?role=player
@@ -96,6 +97,10 @@ export const createUser = async (req, res) => {
       membershipType,
       membershipStatus,
       club,
+      isInternational,
+      nationalityCode,
+      ipin,
+      wtnConsent,
       parentGuardianName,
       parentGuardianPhone,
       parentGuardianEmail
@@ -201,10 +206,23 @@ export const createUser = async (req, res) => {
       membershipType: effectiveMembershipType,
       membershipStatus,
       club,
+      isInternational: !!isInternational,
+      nationalityCode: nationalityCode || (isInternational ? undefined : 'ZMB'),
+      ipin,
+      ...(wtnConsent ? {
+        wtnConsent: {
+          optedOut: !!wtnConsent.optedOut,
+          guardianConsent: wtnConsent.guardianConsent,
+          recordedAt: new Date(),
+          recordedBy: `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'admin'
+        }
+      } : {}),
       parentGuardianName,
       parentGuardianPhone,
       parentGuardianEmail
     });
+
+    enqueuePlayer(user);
 
     // Remove password from response
     const userResponse = user.toObject();
@@ -230,7 +248,18 @@ export const createUser = async (req, res) => {
 // @access  Private/Admin
 export const updateUser = async (req, res) => {
   try {
-    const { role, ...updateData } = req.body;
+    // `wtn` holds ratings pulled from World Tennis — never edited by hand
+    const { role, wtn, ...updateData } = req.body;
+
+    // Stamp who changed a player's WTN publication choice, and when
+    if (updateData.wtnConsent) {
+      updateData.wtnConsent = {
+        optedOut: !!updateData.wtnConsent.optedOut,
+        guardianConsent: updateData.wtnConsent.guardianConsent,
+        recordedAt: new Date(),
+        recordedBy: `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || 'admin'
+      };
+    }
 
     // Only admin can change roles
     if (role && req.user.role !== 'admin') {
@@ -294,6 +323,8 @@ export const updateUser = async (req, res) => {
         runValidators: true
       }
     ).select('-password');
+
+    enqueuePlayer(user);
 
     res.status(200).json({
       success: true,

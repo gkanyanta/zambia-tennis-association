@@ -18,7 +18,7 @@ export const getRankingsByCategory = async (req, res) => {
     // Public endpoint: only non-sensitive player fields
     const rankings = await Ranking.find(query)
       .sort({ rank: 1 })
-      .populate('playerId', 'firstName lastName zpin club');
+      .populate('playerId', 'firstName lastName zpin club wtn.singles wtn.doubles wtnConsent.optedOut');
 
     // A linked player's club comes from their player record, which is kept up
     // to date; the club stored on the ranking row is only a fallback for
@@ -26,6 +26,12 @@ export const getRankingsByCategory = async (req, res) => {
     const data = rankings.map(r => {
       const row = r.toObject();
       if (row.playerId?.club) row.club = row.playerId.club;
+      // World Tennis Number, only for players who allow publication
+      const p = row.playerId;
+      if (p?.wtn && !p.wtnConsent?.optedOut && (p.wtn.singles != null || p.wtn.doubles != null)) {
+        row.wtn = { singles: p.wtn.singles ?? null, doubles: p.wtn.doubles ?? null };
+      }
+      if (p) { delete p.wtn; delete p.wtnConsent; }
       return row;
     });
 

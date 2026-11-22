@@ -58,6 +58,25 @@ export function Privacy() {
                 our website and conducting our business, subject to confidentiality agreements.
               </p>
 
+              <h3 className="text-lg font-semibold text-foreground mb-2">World Tennis Number (ITF)</h3>
+              <p className="text-muted-foreground mb-3">
+                ZTA takes part in the World Tennis Number (WTN), the International Tennis
+                Federation's global player rating. For each registered player we share with
+                World Tennis:
+              </p>
+              <ul className="list-disc pl-6 mb-3 text-muted-foreground space-y-2">
+                <li>Name, date of birth, sex and nationality</li>
+                <li>ZPIN, and email address where we have one</li>
+                <li>Results of matches played in ZTA tournaments</li>
+              </ul>
+              <p className="text-muted-foreground mb-6">
+                World Tennis uses this to calculate each player's rating. Names and ratings are
+                shown publicly on the World Tennis and ZTA websites. Players, or the parent or
+                guardian of a player under 18, can choose not to have their name and rating
+                published, either when registering or at any time by contacting ZTA. Players
+                under 9 are not sent until they turn 9.
+              </p>
+
               <h2 className="text-2xl font-bold text-foreground mb-4">5. Data Security</h2>
               <p className="text-muted-foreground mb-6">
                 We implement appropriate technical and organizational measures to protect
@@ -74,6 +93,7 @@ export function Privacy() {
                 <li>Correct inaccurate information</li>
                 <li>Request deletion of your information</li>
                 <li>Opt-out of marketing communications</li>
+                <li>Opt-out of having your name and World Tennis Number published</li>
                 <li>Lodge a complaint with relevant authorities</li>
               </ul>
 

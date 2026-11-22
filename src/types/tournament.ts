@@ -39,6 +39,8 @@ export interface TournamentCategory {
   drawType: DrawType
   entryFee?: number
   format?: 'singles' | 'doubles' | 'mixed_doubles'
+  /** TODS match format sent to World Tennis; empty = worked out from the scores */
+  matchUpFormat?: string
   maxEntries: number
   drawSize?: number
   entries: TournamentEntry[]

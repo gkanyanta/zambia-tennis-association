@@ -21,3 +21,24 @@ services:
         sync: false
       - key: ADMIN_EMAIL
         sync: false
+      # World Tennis Number (off until WTN_ENABLED=true; see services/wtn/client.js)
+      - key: WTN_ENABLED
+        value: "false"
+      - key: WTN_AUTH_URL
+        sync: false
+      - key: WTN_SCOPE
+        sync: false
+      - key: WTN_API_URL
+        sync: false
+      - key: WTN_CLIENT_ID
+        sync: false
+      - key: WTN_CLIENT_SECRET
+        sync: false
+      - key: WTN_USERNAME
+        sync: false
+      - key: WTN_PASSWORD
+        sync: false
+      - key: WTN_PROVIDER_ID
+        sync: false
+      - key: WTN_RUN_SECRET
+        sync: false

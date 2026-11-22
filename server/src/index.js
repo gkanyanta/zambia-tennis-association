@@ -16,6 +16,7 @@ dotenv.config();
 // Import jobs
 import { initializeStatusUpdateJob } from './jobs/updateMembershipStatus.js';
 import { initializeReminderJob } from './jobs/membershipReminders.js';
+import { initializeWtnSyncJob } from './jobs/wtnSync.js';
 
 // Create uploads directory if it doesn't exist
 const uploadsDir = process.env.UPLOAD_PATH || './uploads';
@@ -53,6 +54,7 @@ import playerRegistrationRoutes from './routes/playerRegistration.js';
 import documentUploadRoutes from './routes/documentUpload.js';
 import liveMatchRoutes from './routes/liveMatches.js';
 import commentRoutes from './routes/comments.js';
+import wtnRoutes from './routes/wtn.js';
 
 
 // Initialize app
@@ -165,6 +167,7 @@ app.use('/api/player-registration', playerRegistrationRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/upload/document', documentUploadRoutes);
 app.use('/api/live-matches', liveMatchRoutes);
+app.use('/api/wtn', wtnRoutes);
 
 
 // Error handler
@@ -206,6 +209,13 @@ const server = httpServer.listen(PORT, async () => {
     initializeReminderJob();
   } catch (error) {
     console.error('Failed to initialize reminder job:', error);
+  }
+
+  // World Tennis Number sync (no-op unless WTN_ENABLED=true)
+  try {
+    initializeWtnSyncJob();
+  } catch (error) {
+    console.error('Failed to initialize WTN sync job:', error);
   }
 });
 

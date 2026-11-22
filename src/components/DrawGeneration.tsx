@@ -20,6 +20,17 @@ import { withPartnerNames } from '@/utils/doublesNames'
 import type { TournamentCategory, Draw, Match, MixerRating, DrawType } from '@/types/tournament'
 import { DRAW_TYPE_LABELS, drawFormatLabel, hasLinkedConsolation, getNextPowerOfTwo } from '@/types/tournament'
 
+// TODS match format codes (World Tennis). '' = work it out from the scores.
+const MATCH_FORMATS = [
+  { code: '', label: 'Automatic (from scores)' },
+  { code: 'SET3-S:6/TB7', label: 'Best of 3 sets' },
+  { code: 'SET3-S:6/TB7-F:TB10', label: '2 sets + match tiebreak' },
+  { code: 'SET3-S:4/TB7', label: 'Best of 3 short sets (to 4)' },
+  { code: 'SET3-S:4/TB7-F:TB10', label: '2 short sets + match tiebreak' },
+  { code: 'SET1-S:8/TB7', label: 'One 8-game pro set' },
+  { code: 'SET1-S:6/TB7', label: 'One set' },
+]
+
 interface DrawGenerationProps {
   category: TournamentCategory
   tournamentId?: string
@@ -93,6 +104,20 @@ export function DrawGeneration({ category, categories, tournamentId, categoryId,
     if (!tournamentId || !categoryId) return
     await tournamentService.updateMixerCourtResult(tournamentId, categoryId, roundNumber, courtNumber, { pair1GamesWon, pair2GamesWon })
     if (onRefresh) await onRefresh()
+  }
+
+  const [savingMatchFormat, setSavingMatchFormat] = useState(false)
+  const handleChangeMatchFormat = async (code: string) => {
+    if (!tournamentId || !categoryId) return
+    setSavingMatchFormat(true)
+    try {
+      await tournamentService.updateCategorySettings(tournamentId, categoryId, { matchUpFormat: code })
+      if (onRefresh) await onRefresh()
+    } catch (error: any) {
+      alert(error.message || 'Failed to save the match format')
+    } finally {
+      setSavingMatchFormat(false)
+    }
   }
 
   // Draw format is per category, so it can be switched here once the entry
@@ -431,6 +456,26 @@ export function DrawGeneration({ category, categories, tournamentId, categoryId,
               <div className="text-sm text-muted-foreground">Max Entries</div>
             </div>
           </div>
+
+          {/* Match format reported to World Tennis */}
+          {tournamentId && categoryId && category.drawType !== 'mixer' && (
+            <div className="p-4 border rounded-lg flex flex-col md:flex-row md:items-center gap-3">
+              <div className="flex-1">
+                <h4 className="font-semibold text-sm">Match format</h4>
+                <p className="text-xs text-muted-foreground">
+                  Sent to World Tennis with each result. Leave on automatic to work it out from the scores.
+                </p>
+              </div>
+              <select
+                value={category.matchUpFormat || ''}
+                disabled={savingMatchFormat}
+                onChange={(e) => handleChangeMatchFormat(e.target.value)}
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm disabled:opacity-50"
+              >
+                {MATCH_FORMATS.map(f => <option key={f.code} value={f.code}>{f.label}</option>)}
+              </select>
+            </div>
+          )}
 
           {/* Round-robin grouping */}
           {category.drawType === 'round_robin' && !category.draw && canGenerateDraw && (

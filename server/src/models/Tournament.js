@@ -340,6 +340,10 @@ const categorySchema = new mongoose.Schema({
     enum: ['singles', 'doubles', 'mixed_doubles'],
     default: 'singles'
   },
+  // TODS match format code sent to WTN, e.g. 'SET3-S:6/TB7' (best of 3) or
+  // 'SET3-S:4/TB7-F:TB10' (short sets, match tiebreak). Empty = derive from
+  // category type (see services/wtn/mapping.js defaultMatchUpFormat).
+  matchUpFormat: { type: String, trim: true },
   specialRules: [String],
   entryCount: {
     type: Number,
@@ -538,6 +542,19 @@ const tournamentSchema = new mongoose.Schema({
     enum: ['club', 'regional', 'national', 'international'],
     default: 'regional'
   },
+  // Court conditions, sent to WTN with each match
+  surfaceCategory: {
+    type: String,
+    enum: ['HARD', 'CLAY', 'GRASS', 'ARTIFICIAL'],
+    default: 'HARD'
+  },
+  indoorOutdoor: {
+    type: String,
+    enum: ['INDOOR', 'OUTDOOR'],
+    default: 'OUTDOOR'
+  },
+  // World Tennis's id for this tournament, set the first time it is synced
+  wtnTournamentId: String,
   allowPublicRegistration: {
     type: Boolean,
     default: true

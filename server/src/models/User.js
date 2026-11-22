@@ -105,6 +105,36 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // ISO 3166-1 alpha-3 nationality (WTN NationalityCode). Zambian players
+  // default to ZMB; international players must have theirs entered.
+  nationalityCode: {
+    type: String,
+    uppercase: true,
+    trim: true,
+    match: [/^[A-Z]{3}$/, 'Nationality must be a 3-letter country code']
+  },
+  // ITF player ID (WTN IPIN), only for players who compete in ITF events
+  ipin: {
+    type: String,
+    trim: true
+  },
+  // Whether the player (or a junior's guardian) opted out of having their
+  // name and WTN rating published. Opted-out players are never sent to WTN.
+  wtnConsent: {
+    optedOut: { type: Boolean, default: false },
+    guardianConsent: { type: Boolean },
+    recordedAt: Date,
+    recordedBy: String
+  },
+  // World Tennis Number data pulled back from WTN
+  wtn: {
+    tennisId: String,
+    singles: Number,
+    doubles: Number,
+    singlesConfidence: Number,
+    doublesConfidence: Number,
+    fetchedAt: Date
+  },
   lastPaymentDate: {
     type: Date
   },

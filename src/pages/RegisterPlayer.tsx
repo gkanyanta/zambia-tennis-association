@@ -15,6 +15,7 @@ import { playerRegistrationService, type RegistrationSubmitData } from '@/servic
 import { uploadDocument } from '@/services/api'
 import { initializeLencoWidget } from '@/utils/lencoWidget'
 import { MobileMoneyOnlyNotice } from '@/components/MobileMoneyOnlyNotice'
+import { COUNTRIES } from '@/lib/countries'
 
 type Step = 1 | 2 | 3
 
@@ -41,6 +42,8 @@ export function RegisterPlayer() {
     email: '',
     club: '',
     isInternational: false,
+    nationalityCode: '',
+    wtnOptedOut: false,
     wantsSeniorEligibility: false,
     parentGuardianName: '',
     parentGuardianPhone: '',
@@ -146,6 +149,10 @@ export function RegisterPlayer() {
       setError('Please enter a valid date of birth')
       return false
     }
+    if (formData.isInternational && !formData.nationalityCode) {
+      setError('Please select the player\'s nationality')
+      return false
+    }
     return true
   }
 
@@ -197,6 +204,8 @@ export function RegisterPlayer() {
       email: formData.email?.trim() || undefined,
       club: formData.club || undefined,
       isInternational: formData.isInternational || false,
+      nationalityCode: formData.isInternational ? formData.nationalityCode : 'ZMB',
+      wtnOptedOut: !!formData.wtnOptedOut,
       wantsSeniorEligibility:
         !formData.isInternational && isJunior ? !!formData.wantsSeniorEligibility : false,
     }
@@ -521,6 +530,23 @@ export function RegisterPlayer() {
                       </label>
                     </div>
 
+                    {formData.isInternational && (
+                      <div className="mt-3">
+                        <Label htmlFor="nationalityCode">Country of nationality *</Label>
+                        <select
+                          id="nationalityCode"
+                          value={formData.nationalityCode || ''}
+                          onChange={(e) => updateField('nationalityCode', e.target.value)}
+                          className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                        >
+                          <option value="">Select a country…</option>
+                          {COUNTRIES.filter((c) => c.code !== 'ZMB').map((c) => (
+                            <option key={c.code} value={c.code}>{c.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
                     {!formData.isInternational && isJunior && isSeniorEligibleAge && (
                       <label className="mt-3 flex items-start gap-2 p-3 rounded-lg border-2 border-muted hover:border-muted-foreground/30 cursor-pointer">
                         <input
@@ -745,6 +771,33 @@ export function RegisterPlayer() {
                       )}
                     </div>
                   )}
+
+                  {/* World Tennis Number publication choice */}
+                  <div className="pt-4 border-t">
+                    <h4 className="text-sm font-semibold mb-2">World Tennis Number</h4>
+                    <p className="text-sm text-muted-foreground mb-3">
+                      ZTA shares players' names, dates of birth, nationality and match results with the
+                      ITF's World Tennis Number so every player gets an international rating. Names and
+                      ratings are shown publicly on the WTN and ZTA websites.{' '}
+                      <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Read more</a>
+                    </p>
+                    <label className="flex items-start gap-2 p-3 rounded-lg border-2 border-muted hover:border-muted-foreground/30 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={!!formData.wtnOptedOut}
+                        onChange={(e) => updateField('wtnOptedOut', e.target.checked)}
+                        className="h-4 w-4 mt-0.5"
+                      />
+                      <span className="text-sm">
+                        {isJunior
+                          ? 'As parent/guardian, I do not want my child\'s name and rating published'
+                          : 'I do not want my name and rating published'}
+                        <span className="block text-xs text-muted-foreground">
+                          The player can still enter ZTA tournaments, but will not get a World Tennis Number.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
 
                   {/* Membership Type & Amount */}
                   <div className="pt-4 border-t">

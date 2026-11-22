@@ -45,6 +45,17 @@ const playerRegistrationSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  nationalityCode: {
+    type: String,
+    uppercase: true,
+    trim: true,
+    match: [/^[A-Z]{3}$/, 'Nationality must be a 3-letter country code']
+  },
+  // Opt-out of publishing the player's name and WTN rating (copied to User on approval)
+  wtnOptedOut: {
+    type: Boolean,
+    default: false
+  },
 
   // Parent/Guardian information (required for juniors)
   parentGuardianName: {

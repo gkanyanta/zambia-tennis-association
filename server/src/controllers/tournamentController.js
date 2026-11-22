@@ -21,6 +21,7 @@ import { generateBudgetPDF, generateFinanceReportPDF } from '../utils/generateFi
 import { generateOrderOfPlayPDF } from '../utils/generateOrderOfPlayPDF.js';
 import MembershipSubscription from '../models/MembershipSubscription.js';
 import { generateEntryReference } from '../utils/generateEntryReference.js';
+import { enqueueCategory } from '../services/wtn/syncWorker.js';
 
 // Automatically advance tournament status based on dates.
 // Does not override statuses that are already correctly set or manually advanced.
@@ -190,10 +191,20 @@ export const updateTournament = async (req, res) => {
       name: tournament.name,
       year: new Date(tournament.startDate).getFullYear()
     };
+    // Details World Tennis holds for every match of this tournament
+    const wtnSnapshot = (t) => JSON.stringify([t.name, t.startDate, t.endDate, t.venue, t.city,
+      t.tournamentLevel, t.surfaceCategory, t.indoorOutdoor]);
+    const wtnBefore = wtnSnapshot(tournament);
 
-    // Apply all fields from req.body
-    Object.assign(tournament, req.body);
+    // Apply all fields from req.body (never the WTN id, which only the sync sets)
+    const { wtnTournamentId: _ignored, ...updates } = req.body;
+    Object.assign(tournament, updates);
     await tournament.save();
+
+    // Re-send finalized results to World Tennis if those details changed
+    if (wtnSnapshot(tournament) !== wtnBefore) {
+      for (const c of tournament.categories) if (c.draw?.finalized) enqueueCategory(tournament, c);
+    }
 
     // Points are normally awarded when a category is finalized. If the ranking
     // settings change afterwards, re-apply them to the finalized categories.
@@ -1554,6 +1565,9 @@ export const updateMatchResult = async (req, res) => {
 
     await tournament.save();
 
+    // A correction after results were finalized must reach World Tennis too
+    if (category.draw?.finalized) enqueueCategory(tournament, category);
+
     res.status(200).json({
       success: true,
       data: match
@@ -2425,6 +2439,9 @@ export const finalizeResults = async (req, res) => {
     category.draw.finalized = true;
     category.draw.finalizedAt = new Date();
     await tournament.save();
+
+    // Send this draw's results to World Tennis (no-op unless WTN_ENABLED)
+    enqueueCategory(tournament, category);
 
     res.status(200).json({
       success: true,
@@ -4523,7 +4540,7 @@ export const demoteToAlternate = async (req, res) => {
 export const updateCategorySettings = async (req, res) => {
   try {
     const { tournamentId, categoryId } = req.params;
-    const { drawType, maxEntries, drawSize, confirmClearDraw } = req.body;
+    const { drawType, maxEntries, drawSize, confirmClearDraw, matchUpFormat } = req.body;
 
     const tournament = await Tournament.findById(tournamentId);
     if (!tournament) return res.status(404).json({ success: false, message: 'Tournament not found' });
@@ -4578,8 +4595,17 @@ export const updateCategorySettings = async (req, res) => {
     if (drawType !== undefined) category.drawType = drawType;
     if (maxEntries !== undefined) category.maxEntries = Number(maxEntries);
     if (drawSize !== undefined) category.drawSize = drawSize === null || drawSize === '' ? undefined : Number(drawSize);
+    if (matchUpFormat !== undefined) {
+      if (matchUpFormat && !/^SET\d+-S:\d+(\/TB\d+)?(-F:(TB\d+|\d+(\/TB\d+)?))?$/.test(matchUpFormat)) {
+        return res.status(400).json({ success: false, message: `Invalid match format: ${matchUpFormat}` });
+      }
+      category.matchUpFormat = matchUpFormat || undefined;
+    }
 
     await tournament.save();
+
+    // Results already sent to World Tennis must carry the corrected format
+    if (matchUpFormat !== undefined && category.draw?.finalized) enqueueCategory(tournament, category);
 
     res.status(200).json({
       success: true,
@@ -4589,6 +4615,7 @@ export const updateCategorySettings = async (req, res) => {
         drawType: category.drawType,
         maxEntries: category.maxEntries,
         drawSize: category.drawSize,
+        matchUpFormat: category.matchUpFormat,
         drawCleared: drawTypeChanged
       }
     });

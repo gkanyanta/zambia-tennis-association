@@ -26,6 +26,8 @@ export interface Tournament {
   rules?: string;
   prizes?: string;
   tournamentLevel?: 'club' | 'regional' | 'national' | 'international';
+  surfaceCategory?: 'HARD' | 'CLAY' | 'GRASS' | 'ARTIFICIAL';
+  indoorOutdoor?: 'INDOOR' | 'OUTDOOR';
   allowPublicRegistration?: boolean;
   allowMultipleCategories?: boolean;
   requirePaymentUpfront?: boolean;
@@ -47,6 +49,7 @@ export interface TournamentCategory {
   drawType: DrawType;
   entryFee?: number;
   format?: 'singles' | 'doubles' | 'mixed_doubles';
+  matchUpFormat?: string;
   maxEntries: number;
   entryCount: number;
   entries: TournamentEntry[];
@@ -459,7 +462,7 @@ export const tournamentService = {
   async updateCategorySettings(
     tournamentId: string,
     categoryId: string,
-    settings: { drawType?: DrawType; maxEntries?: number; drawSize?: number | null; confirmClearDraw?: boolean }
+    settings: { drawType?: DrawType; maxEntries?: number; drawSize?: number | null; confirmClearDraw?: boolean; matchUpFormat?: string }
   ): Promise<{ drawType: DrawType; maxEntries: number; drawSize?: number; drawCleared: boolean }> {
     const response = await apiFetch(
       `/tournaments/${tournamentId}/categories/${categoryId}/settings`,

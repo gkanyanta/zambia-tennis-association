@@ -21,7 +21,8 @@ import {
   TrendingUp,
   Loader2,
   ClipboardList,
-  MessageSquare
+  MessageSquare,
+  Gauge
 } from 'lucide-react';
 import { statsService, type AdminStats } from '@/services/statsService';
 
@@ -90,6 +91,13 @@ export function Admin() {
       icon: BarChart3,
       action: () => navigate('/rankings'),
       color: 'text-green-500'
+    },
+    {
+      title: 'World Tennis Number',
+      description: 'Send players and results to the ITF World Tennis Number',
+      icon: Gauge,
+      action: () => navigate('/admin/wtn'),
+      color: 'text-sky-500'
     },
     {
       title: 'Manage Players',

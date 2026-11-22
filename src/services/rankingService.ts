@@ -13,6 +13,8 @@ export interface TournamentResult {
 export interface Ranking {
   _id: string;
   playerId?: string;
+  /** World Tennis Number, when the player has one and allows publication */
+  wtn?: { singles: number | null; doubles: number | null };
   playerName: string;
   playerZpin?: string;
   club?: string;

@@ -18,6 +18,11 @@ export interface User {
   parentGuardianName?: string;
   parentGuardianPhone?: string;
   parentGuardianEmail?: string;
+  isInternational?: boolean;
+  nationalityCode?: string;
+  ipin?: string;
+  wtnConsent?: { optedOut?: boolean; guardianConsent?: boolean; recordedAt?: string; recordedBy?: string };
+  wtn?: { tennisId?: string; singles?: number | null; doubles?: number | null; singlesConfidence?: number | null; doublesConfidence?: number | null; fetchedAt?: string };
   address?: {
     street: string;
     city: string;

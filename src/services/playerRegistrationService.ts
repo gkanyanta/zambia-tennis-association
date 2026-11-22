@@ -46,6 +46,8 @@ export interface RegistrationSubmitData {
   email?: string;
   club?: string;
   isInternational?: boolean;
+  nationalityCode?: string;
+  wtnOptedOut?: boolean;
   wantsSeniorEligibility?: boolean;
   parentGuardianName?: string;
   parentGuardianPhone?: string;

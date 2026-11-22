@@ -6,6 +6,7 @@ import Transaction from '../models/Transaction.js';
 import { generateNextZPIN } from '../utils/generateZPIN.js';
 import { generateReceipt } from '../utils/generateReceipt.js';
 import sendEmail from '../utils/sendEmail.js';
+import { enqueuePlayer } from '../services/wtn/syncWorker.js';
 
 const LENCO_PUBLIC_KEY = process.env.LENCO_PUBLIC_KEY;
 
@@ -181,7 +182,8 @@ export const submitRegistration = async (req, res) => {
     const {
       firstName, lastName, dateOfBirth, gender, phone, email, club,
       isInternational, parentGuardianName, parentGuardianPhone,
-      parentGuardianEmail, proofOfAgeDocument, wantsSeniorEligibility
+      parentGuardianEmail, proofOfAgeDocument, wantsSeniorEligibility,
+      nationalityCode, wtnOptedOut
     } = req.body;
 
     // Validate required fields
@@ -222,6 +224,8 @@ export const submitRegistration = async (req, res) => {
       email,
       club,
       isInternational: isInternational || false,
+      nationalityCode: isInternational ? (nationalityCode || undefined) : 'ZMB',
+      wtnOptedOut: !!wtnOptedOut,
       parentGuardianName,
       parentGuardianPhone,
       parentGuardianEmail,
@@ -262,7 +266,8 @@ export const submitAndPay = async (req, res) => {
     const {
       firstName, lastName, dateOfBirth, gender, phone, email, club,
       isInternational, parentGuardianName, parentGuardianPhone,
-      parentGuardianEmail, proofOfAgeDocument, wantsSeniorEligibility
+      parentGuardianEmail, proofOfAgeDocument, wantsSeniorEligibility,
+      nationalityCode, wtnOptedOut
     } = req.body;
 
     // Validate required fields
@@ -313,6 +318,8 @@ export const submitAndPay = async (req, res) => {
       email,
       club,
       isInternational: isInternational || false,
+      nationalityCode: isInternational ? (nationalityCode || undefined) : 'ZMB',
+      wtnOptedOut: !!wtnOptedOut,
       parentGuardianName,
       parentGuardianPhone,
       parentGuardianEmail,
@@ -672,8 +679,8 @@ export const updateRegistration = async (req, res) => {
   try {
     const allowedFields = [
       'firstName', 'lastName', 'dateOfBirth', 'gender', 'phone', 'email',
-      'club', 'isInternational', 'parentGuardianName', 'parentGuardianPhone',
-      'parentGuardianEmail', 'adminNotes'
+      'club', 'isInternational', 'nationalityCode', 'wtnOptedOut',
+      'parentGuardianName', 'parentGuardianPhone', 'parentGuardianEmail', 'adminNotes'
     ];
 
     const updateData = {};
@@ -795,6 +802,13 @@ export const approveRegistration = async (req, res) => {
       email: registration.email || undefined,
       club: registration.club || undefined,
       isInternational: registration.isInternational,
+      nationalityCode: registration.nationalityCode || (registration.isInternational ? undefined : 'ZMB'),
+      wtnConsent: {
+        optedOut: !!registration.wtnOptedOut,
+        guardianConsent: calculateAge(registration.dateOfBirth) < 18 ? !registration.wtnOptedOut : undefined,
+        recordedAt: registration.createdAt || new Date(),
+        recordedBy: 'registration form'
+      },
       parentGuardianName: registration.parentGuardianName || undefined,
       parentGuardianPhone: registration.parentGuardianPhone || undefined,
       parentGuardianEmail: registration.parentGuardianEmail || undefined,
@@ -811,6 +825,7 @@ export const approveRegistration = async (req, res) => {
 
     const user = new User(userData);
     await user.save();
+    enqueuePlayer(user);
 
     // Update registration
     registration.status = 'approved';
@@ -1077,9 +1092,16 @@ export const approveRegistrationAsExisting = async (req, res) => {
         membershipExpiry: MembershipSubscription.getYearEndDate(currentYear),
         lastPaymentDate: registration.paymentDate || new Date(),
         lastPaymentAmount: registration.paymentAmount || paidMembershipType.amount,
+        // The renewal form carries the latest WTN publication choice
+        'wtnConsent.optedOut': !!registration.wtnOptedOut,
+        'wtnConsent.recordedAt': registration.createdAt || new Date(),
+        'wtnConsent.recordedBy': 'registration form',
+        ...(registration.nationalityCode && !existingUser.nationalityCode
+          ? { nationalityCode: registration.nationalityCode } : {}),
       },
       { runValidators: false }
     );
+    enqueuePlayer(existingUser);
 
     registration.status = 'approved';
     registration.reviewedBy = req.user._id;

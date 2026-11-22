@@ -65,6 +65,7 @@ import { CalendarManagement } from '@/pages/CalendarManagement'
 import { MembershipAdmin } from '@/pages/MembershipAdmin'
 import { IncomeAdmin } from '@/pages/IncomeAdmin'
 import { TrafficStats } from '@/pages/TrafficStats'
+import { WtnAdmin } from '@/pages/WtnAdmin'
 import { LiveScoring } from '@/pages/LiveScoring'
 import { Scoreboard } from '@/pages/Scoreboard'
 import { UmpireDashboard } from '@/pages/UmpireDashboard'
@@ -124,6 +125,7 @@ function AppRoutes() {
             <Route path="/admin/membership" element={<MembershipAdmin />} />
             <Route path="/admin/income" element={<IncomeAdmin />} />
             <Route path="/admin/traffic" element={<TrafficStats />} />
+            <Route path="/admin/wtn" element={<WtnAdmin />} />
             <Route path="/admin/comments" element={<CommentModeration />} />
             <Route path="/admin/tournaments/:tournamentId/live-scoring/:liveMatchId" element={<LiveScoring />} />
             <Route path="/live-scores" element={<Scoreboard />} />

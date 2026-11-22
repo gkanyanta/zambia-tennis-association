@@ -113,6 +113,9 @@ export function TournamentCreate() {
 
   // Registration settings
   const [tournamentLevel, setTournamentLevel] = useState<'club' | 'regional' | 'national' | 'international'>('regional')
+  // Court conditions, reported to World Tennis with every result
+  const [surfaceCategory, setSurfaceCategory] = useState<'HARD' | 'CLAY' | 'GRASS' | 'ARTIFICIAL'>('HARD')
+  const [indoorOutdoor, setIndoorOutdoor] = useState<'INDOOR' | 'OUTDOOR'>('OUTDOOR')
   const [allowPublicRegistration, setAllowPublicRegistration] = useState(true)
   const [allowMultipleCategories, setAllowMultipleCategories] = useState(false)
   const [requirePaymentUpfront, setRequirePaymentUpfront] = useState(false)
@@ -146,6 +149,8 @@ export function TournamentCreate() {
         setTournamentReferee((t as any).tournamentReferee || '')
         setPartnerLogos(((t as any).partnerLogos || []).map((l: any) => ({ name: l.name || '', url: l.url, role: l.role || 'sponsor' })))
         setTournamentLevel((t as any).tournamentLevel || 'regional')
+        setSurfaceCategory((t as any).surfaceCategory || 'HARD')
+        setIndoorOutdoor((t as any).indoorOutdoor || 'OUTDOOR')
         setAllowPublicRegistration((t as any).allowPublicRegistration ?? true)
         setAllowMultipleCategories((t as any).allowMultipleCategories ?? false)
         setRequirePaymentUpfront((t as any).requirePaymentUpfront ?? false)
@@ -418,6 +423,8 @@ export function TournamentCreate() {
         categories,
         // Registration settings
         tournamentLevel,
+        surfaceCategory,
+        indoorOutdoor,
         allowPublicRegistration,
         allowMultipleCategories,
         requirePaymentUpfront,
@@ -1203,6 +1210,34 @@ export function TournamentCreate() {
                   <option value="national">National</option>
                   <option value="international">International</option>
                 </select>
+              </div>
+
+              {/* Court conditions (sent to World Tennis) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Court Surface</label>
+                  <select
+                    value={surfaceCategory}
+                    onChange={(e) => setSurfaceCategory(e.target.value as any)}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="HARD">Hard</option>
+                    <option value="CLAY">Clay</option>
+                    <option value="GRASS">Grass</option>
+                    <option value="ARTIFICIAL">Artificial grass / carpet</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Indoor / Outdoor</label>
+                  <select
+                    value={indoorOutdoor}
+                    onChange={(e) => setIndoorOutdoor(e.target.value as any)}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="OUTDOOR">Outdoor</option>
+                    <option value="INDOOR">Indoor</option>
+                  </select>
+                </div>
               </div>
 
               {/* Registration Options */}

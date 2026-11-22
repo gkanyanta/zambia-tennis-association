@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { COUNTRIES } from '@/lib/countries'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { Hero } from '@/components/Hero'
@@ -62,7 +63,11 @@ export function PlayerManagement() {
     zpin: '',
     parentGuardianName: '',
     parentGuardianPhone: '',
-    parentGuardianEmail: ''
+    parentGuardianEmail: '',
+    isInternational: false,
+    nationalityCode: 'ZMB',
+    ipin: '',
+    wtnOptedOut: false
   })
   const [calculatedAge, setCalculatedAge] = useState<number | null>(null)
   const [suggestedMembershipType, setSuggestedMembershipType] = useState<string>('')
@@ -245,7 +250,11 @@ export function PlayerManagement() {
       zpin: '',
       parentGuardianName: '',
       parentGuardianPhone: '',
-      parentGuardianEmail: ''
+      parentGuardianEmail: '',
+      isInternational: false,
+      nationalityCode: 'ZMB',
+      ipin: '',
+      wtnOptedOut: false
     })
     setCalculatedAge(null)
     setSuggestedMembershipType('')
@@ -271,7 +280,11 @@ export function PlayerManagement() {
       zpin: player.zpin || '',
       parentGuardianName: player.parentGuardianName || '',
       parentGuardianPhone: player.parentGuardianPhone || '',
-      parentGuardianEmail: player.parentGuardianEmail || ''
+      parentGuardianEmail: player.parentGuardianEmail || '',
+      isInternational: !!player.isInternational,
+      nationalityCode: player.nationalityCode || (player.isInternational ? '' : 'ZMB'),
+      ipin: player.ipin || '',
+      wtnOptedOut: !!player.wtnConsent?.optedOut
     })
     setShowModal(true)
   }
@@ -281,6 +294,11 @@ export function PlayerManagement() {
 
     if (!formData.email && !formData.phone) {
       alert('Please provide at least one contact method (email or phone)')
+      return
+    }
+
+    if (formData.isInternational && !formData.nationalityCode) {
+      alert('Please select the nationality of an international player')
       return
     }
 
@@ -298,8 +316,12 @@ export function PlayerManagement() {
           return
         }
 
+        const { wtnOptedOut: createOptOut, ...createFields } = formData
         const createData = {
-          ...formData,
+          ...createFields,
+          nationalityCode: formData.isInternational ? formData.nationalityCode || undefined : 'ZMB',
+          ipin: formData.ipin || undefined,
+          ...(createOptOut ? { wtnConsent: { optedOut: true } } : {}),
           password: formData.password || undefined,
           role: 'player',
           membershipType: formData.membershipType || null,
@@ -326,9 +348,14 @@ export function PlayerManagement() {
         fetchData()
       } else {
         if (!editingPlayer) return
-      const { password: _password, ...formDataWithoutPassword } = formData
+      const { password: _password, wtnOptedOut, ...formDataWithoutPassword } = formData
+      const consentChanged = wtnOptedOut !== !!editingPlayer.wtnConsent?.optedOut
       const updateData = {
         ...formDataWithoutPassword,
+        nationalityCode: formData.isInternational ? formData.nationalityCode || undefined : 'ZMB',
+        ipin: formData.ipin || undefined,
+        // only re-stamp the consent record when the choice actually changes
+        ...(consentChanged ? { wtnConsent: { optedOut: wtnOptedOut } } : {}),
         membershipType: formData.membershipType || null,
         membershipStatus: formData.membershipStatus || null,
         gender: formData.gender || undefined,
@@ -1459,6 +1486,65 @@ export function PlayerManagement() {
                       </div>
                     </>
                   )}
+                </div>
+
+                {/* Nationality and World Tennis Number */}
+                <div className="grid grid-cols-2 gap-4 border-t pt-4">
+                  <div className="col-span-2 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="isInternational"
+                      checked={formData.isInternational}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        isInternational: e.target.checked,
+                        nationalityCode: e.target.checked ? '' : 'ZMB',
+                      })}
+                      className="h-4 w-4"
+                    />
+                    <Label htmlFor="isInternational">Non-Zambian (international) player</Label>
+                  </div>
+                  {formData.isInternational && (
+                    <div>
+                      <Label htmlFor="nationalityCode">Nationality *</Label>
+                      <select
+                        id="nationalityCode"
+                        value={formData.nationalityCode}
+                        onChange={(e) => setFormData({ ...formData, nationalityCode: e.target.value })}
+                        className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                      >
+                        <option value="">Select a country…</option>
+                        {COUNTRIES.filter((c) => c.code !== 'ZMB').map((c) => (
+                          <option key={c.code} value={c.code}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div>
+                    <Label htmlFor="ipin">ITF player ID (IPIN)</Label>
+                    <Input
+                      id="ipin"
+                      value={formData.ipin}
+                      onChange={(e) => setFormData({ ...formData, ipin: e.target.value })}
+                      placeholder="Only for ITF players"
+                    />
+                  </div>
+                  <div className="col-span-2 flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      id="wtnOptedOut"
+                      checked={formData.wtnOptedOut}
+                      onChange={(e) => setFormData({ ...formData, wtnOptedOut: e.target.checked })}
+                      className="h-4 w-4 mt-1"
+                    />
+                    <Label htmlFor="wtnOptedOut" className="font-normal">
+                      Do not publish this player's name and World Tennis Number
+                      <span className="block text-xs text-muted-foreground">
+                        Tick only if the player (or a junior's parent/guardian) has asked for this.
+                        {editingPlayer?.wtn?.tennisId && ` WTN Tennis ID: ${editingPlayer.wtn.tennisId}.`}
+                      </span>
+                    </Label>
+                  </div>
                 </div>
 
                 <div className="flex gap-2 justify-end pt-4">

@@ -49,6 +49,9 @@ export function Rankings() {
   const [linkedNotice] = useState(() => searchParams.get('linked'));
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   const [rankings, setRankings] = useState<Ranking[]>([]);
+  // Only show the WTN column once some players in this list have a rating
+  const showWtn = rankings.some(r => r.wtn && (r.wtn.singles != null || r.wtn.doubles != null));
+  const isDoublesCategory = String(activeCategory).toLowerCase().includes('doubles');
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [formData, setFormData] = useState({
@@ -435,19 +438,22 @@ export function Rankings() {
                       <th className="px-6 py-4 text-left text-sm font-semibold">Player</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold">Club</th>
                       <th className="px-6 py-4 text-right text-sm font-semibold">Points</th>
+                      {showWtn && (
+                        <th className="px-6 py-4 text-right text-sm font-semibold" title="ITF World Tennis Number (lower is stronger)">WTN</th>
+                      )}
                       {isAdmin && <th className="px-6 py-4 text-center text-sm font-semibold">Actions</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {loading ? (
                       <tr>
-                        <td colSpan={isAdmin ? 5 : 4} className="px-6 py-12 text-center text-muted-foreground">
+                        <td colSpan={(isAdmin ? 5 : 4) + (showWtn ? 1 : 0)} className="px-6 py-12 text-center text-muted-foreground">
                           Loading rankings...
                         </td>
                       </tr>
                     ) : rankings.length === 0 ? (
                       <tr>
-                        <td colSpan={isAdmin ? 5 : 4} className="px-6 py-12 text-center text-muted-foreground">
+                        <td colSpan={(isAdmin ? 5 : 4) + (showWtn ? 1 : 0)} className="px-6 py-12 text-center text-muted-foreground">
                           No rankings available for this category.
                           {isAdmin && ' Click "Add Player" to get started.'}
                         </td>
@@ -497,6 +503,16 @@ export function Rankings() {
                               <td className="px-6 py-4 text-right">
                                 <span className="font-mono font-semibold">{player.totalPoints}</span>
                               </td>
+                              {showWtn && (
+                                <td className="px-6 py-4 text-right">
+                                  <span className="font-mono text-muted-foreground">
+                                    {(() => {
+                                      const n = isDoublesCategory ? player.wtn?.doubles : player.wtn?.singles
+                                      return n != null ? n.toFixed(1) : '-'
+                                    })()}
+                                  </span>
+                                </td>
+                              )}
                               {isAdmin && (
                                 <td className="px-6 py-4 text-center">
                                   <div className="flex items-center justify-center gap-1">
@@ -515,7 +531,7 @@ export function Rankings() {
                             </tr>
                             {isExpanded && (
                               <tr key={`${player._id}-results`} className="bg-muted/20">
-                                <td colSpan={isAdmin ? 5 : 4} className="px-8 py-3">
+                                <td colSpan={(isAdmin ? 5 : 4) + (showWtn ? 1 : 0)} className="px-8 py-3">
                                   {player.tournamentResults.length === 0 ? (
                                     <p className="text-xs text-muted-foreground italic">No tournament results recorded.</p>
                                   ) : (
