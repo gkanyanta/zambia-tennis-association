@@ -2,6 +2,7 @@ import express from 'express';
 import {
   getRankingsByCategory,
   getAllCategories,
+  getRankingPeriods,
   getPlayerRankings,
   getDoublesPairRankings,
   createOrUpdateRanking,
@@ -18,6 +19,7 @@ const router = express.Router();
 
 // Public routes
 router.get('/categories/all', getAllCategories);
+router.get('/periods/all', getRankingPeriods);
 router.get('/pairs/:category', getDoublesPairRankings);
 router.get('/player/:playerId', getPlayerRankings);
 router.get('/:category', getRankingsByCategory);

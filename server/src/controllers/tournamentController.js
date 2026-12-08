@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import Tournament from '../models/Tournament.js';
+import { ensureRankingRollover } from '../services/rankingRollover.js';
 import Ranking from '../models/Ranking.js';
 import User from '../models/User.js';
 import sendEmail from '../utils/sendEmail.js';
@@ -116,6 +117,10 @@ export const createTournament = async (req, res) => {
     console.log('Body keys:', Object.keys(req.body));
 
     const tournament = await Tournament.create(req.body);
+    // A tournament in a new year: build that year's ranking (with this year's
+    // points carried over) now, so its entries are seeded from day one.
+    ensureRankingRollover({ force: true })
+      .catch(err => console.error('[rankings] carry-over failed:', err.message));
 
     res.status(201).json({
       success: true,

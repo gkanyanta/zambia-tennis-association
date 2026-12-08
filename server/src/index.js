@@ -16,6 +16,7 @@ dotenv.config();
 // Import jobs
 import { initializeStatusUpdateJob } from './jobs/updateMembershipStatus.js';
 import { initializeReminderJob } from './jobs/membershipReminders.js';
+import { initializeRankingRolloverJob } from './jobs/rankingRollover.js';
 
 // Create uploads directory if it doesn't exist
 const uploadsDir = process.env.UPLOAD_PATH || './uploads';
@@ -206,6 +207,13 @@ const server = httpServer.listen(PORT, async () => {
     initializeReminderJob();
   } catch (error) {
     console.error('Failed to initialize reminder job:', error);
+  }
+
+  // Two-year ranking window (carries last year's results into this year)
+  try {
+    initializeRankingRolloverJob();
+  } catch (error) {
+    console.error('Failed to initialize ranking carry-over job:', error);
   }
 });
 

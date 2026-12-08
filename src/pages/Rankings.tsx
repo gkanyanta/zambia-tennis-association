@@ -49,6 +49,9 @@ export function Rankings() {
   const [linkedNotice] = useState(() => searchParams.get('linked'));
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   const [rankings, setRankings] = useState<Ranking[]>([]);
+  // Ranking year shown: the current year unless another is picked
+  const [period, setPeriod] = useState<string>(String(new Date().getFullYear()));
+  const [periods, setPeriods] = useState<string[]>([String(new Date().getFullYear())]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [formData, setFormData] = useState({
@@ -56,7 +59,7 @@ export function Rankings() {
     playerName: '',
     club: '',
     totalPoints: 0,
-    rankingPeriod: '2025'
+    rankingPeriod: String(new Date().getFullYear())
   });
 
   // Expandable rows
@@ -84,8 +87,14 @@ export function Rankings() {
   const [addResultLoading, setAddResultLoading] = useState(false);
 
   useEffect(() => {
+    rankingService.getRankingPeriods()
+      .then(({ current, periods }) => { setPeriods(periods); setPeriod(current); })
+      .catch(err => console.error('Failed to load ranking years:', err));
+  }, []);
+
+  useEffect(() => {
     fetchRankings();
-  }, [activeCategory]);
+  }, [activeCategory, period]);
 
   // Drop the one-off ?category/&linked params so a refresh doesn't repeat the notice
   useEffect(() => {
@@ -95,7 +104,7 @@ export function Rankings() {
   const fetchRankings = async () => {
     try {
       setLoading(true);
-      const data = await rankingService.getRankingsByCategory(activeCategory);
+      const data = await rankingService.getRankingsByCategory(activeCategory, period);
       setRankings(data);
     } catch (err) {
       console.error('Failed to load rankings:', err);
@@ -110,11 +119,12 @@ export function Rankings() {
     try {
       await rankingService.createOrUpdateRanking({
         ...formData,
+        rankingPeriod: period,
         category: activeCategory
       });
       alert('Ranking added successfully!');
       setShowAddForm(false);
-      setFormData({ rank: 0, playerName: '', club: '', totalPoints: 0, rankingPeriod: '2025' });
+      setFormData({ rank: 0, playerName: '', club: '', totalPoints: 0, rankingPeriod: period });
       await fetchRankings();
     } catch (err: any) {
       alert(err.message || 'Failed to add ranking');
@@ -357,6 +367,25 @@ export function Rankings() {
             </div>
           )}
 
+          {/* Ranking year */}
+          <div className="flex flex-wrap items-center gap-3 mb-4">
+            <label htmlFor="ranking-year" className="text-sm font-medium">Ranking year</label>
+            <select
+              id="ranking-year"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {periods.map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+            <span className="text-sm text-muted-foreground">
+              Counts results from {Number(period) - 1} and {period}
+              {rankings.some(r => r.tournamentResults?.some(t => /^\s*opening balance/i.test(t.tournamentName))) &&
+                ', plus opening balances brought forward from earlier years'}
+              . Juniors who move up an age group start the new group from zero.
+            </span>
+          </div>
+
           {/* Category Tabs */}
           <div className="flex flex-wrap gap-2 mb-8">
             {categories.map((category) => (
@@ -535,7 +564,12 @@ export function Rankings() {
                                           const total = result.points + bonus;
                                           return (
                                             <tr key={result._id || ri}>
-                                              <td className="py-1.5 pr-4">{result.tournamentName}</td>
+                                              <td className="py-1.5 pr-4">
+                                                {result.tournamentName}
+                                                {result.carriedOver && (
+                                                  <span className="ml-2 text-xs text-muted-foreground">(from {Number(period) - 1} rankings)</span>
+                                                )}
+                                              </td>
                                               <td className="py-1.5 text-center">
                                                 <Badge variant="outline" className="text-xs">{result.position || '—'}</Badge>
                                               </td>
@@ -554,14 +588,14 @@ export function Rankings() {
                                               </td>
                                               {isAdmin && (
                                                 <td className="py-1.5 text-right">
-                                                  <div className="flex items-center justify-end gap-1">
+                                                  {!result.carriedOver && <div className="flex items-center justify-end gap-1">
                                                     <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground" onClick={() => openEditResult(player._id!, player.playerName, result, ri)}>
                                                       <Pencil className="h-3 w-3" />
                                                     </Button>
                                                     <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDeleteResult(player._id!, result._id, result.tournamentName)}>
                                                       <X className="h-3 w-3" />
                                                     </Button>
-                                                  </div>
+                                                  </div>}
                                                 </td>
                                               )}
                                             </tr>

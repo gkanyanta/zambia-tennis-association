@@ -8,6 +8,8 @@ export interface TournamentResult {
   position?: string;
   upsetBonus?: number;
   year: number;
+  /** Copied from the previous year's ranking (two-year window) */
+  carriedOver?: boolean;
 }
 
 export interface Ranking {
@@ -70,6 +72,12 @@ export const rankingService = {
       : `/rankings/${category}`;
     const response = await apiFetch(url);
     return response.data;
+  },
+
+  /** Ranking years that can be viewed (newest first) and the current year */
+  async getRankingPeriods(): Promise<{ current: string; periods: string[] }> {
+    const response = await apiFetch('/rankings/periods/all');
+    return { current: response.current, periods: response.data };
   },
 
   async getDoublesPairRankings(category: string): Promise<DoublesPair[]> {

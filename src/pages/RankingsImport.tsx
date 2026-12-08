@@ -29,7 +29,7 @@ export function RankingsImport() {
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [category, setCategory] = useState('men_senior');
-  const [rankingPeriod, setRankingPeriod] = useState('2025');
+  const [rankingPeriod, setRankingPeriod] = useState(String(new Date().getFullYear()));
   const [parsedData, setParsedData] = useState<ParsedRanking[]>([]);
   const [importing, setImporting] = useState(false);
   const [importResults, setImportResults] = useState<any>(null);

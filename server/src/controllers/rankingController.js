@@ -1,6 +1,16 @@
 import Ranking from '../models/Ranking.js';
 import User from '../models/User.js';
 import Tournament from '../models/Tournament.js';
+import { ensureRankingRollover, currentRankingYear } from '../services/rankingRollover.js';
+
+// Make sure this year's ranking already carries last year's results before
+// serving it. A failure here must not take the rankings page down.
+const rollover = () => ensureRankingRollover().catch(err =>
+  console.error('[rankings] carry-over failed:', err.message));
+
+const CARRIED_MESSAGE = (ranking) =>
+  `This result was carried over from the ${Number(ranking.rankingPeriod) - 1} rankings. ` +
+  `Change it there; this year's ranking follows automatically.`;
 
 // @desc    Get rankings by category
 // @route   GET /api/rankings/:category
@@ -8,12 +18,11 @@ import Tournament from '../models/Tournament.js';
 export const getRankingsByCategory = async (req, res) => {
   try {
     const { category } = req.params;
-    const { period } = req.query;
+    await rollover();
+    // One year at a time: the current year unless another is asked for.
+    const period = String(req.query.period || currentRankingYear());
 
-    const query = { category, isActive: true };
-    if (period) {
-      query.rankingPeriod = period;
-    }
+    const query = { category, isActive: true, rankingPeriod: period };
 
     // Public endpoint: only non-sensitive player fields
     const rankings = await Ranking.find(query)
@@ -39,6 +48,23 @@ export const getRankingsByCategory = async (req, res) => {
       success: false,
       message: error.message
     });
+  }
+};
+
+// @desc    Ranking years that can be viewed, newest first
+// @route   GET /api/rankings/periods/all
+// @access  Public
+export const getRankingPeriods = async (req, res) => {
+  try {
+    await rollover();
+    const current = currentRankingYear();
+    const periods = (await Ranking.distinct('rankingPeriod', { isActive: true }))
+      .filter(p => /^\d{4}$/.test(p) && Number(p) <= current)
+      .sort((a, b) => Number(b) - Number(a));
+    if (!periods.includes(String(current))) periods.unshift(String(current));
+    res.status(200).json({ success: true, current: String(current), data: periods });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -69,8 +95,10 @@ export const getPlayerRankings = async (req, res) => {
     const { playerId } = req.params;
     const { zpin } = req.query;
 
-    const orClauses = [{ playerId, isActive: true }];
-    if (zpin) orClauses.push({ playerZpin: zpin.toUpperCase(), isActive: true });
+    await rollover();
+    const rankingPeriod = String(req.query.period || currentRankingYear());
+    const orClauses = [{ playerId, isActive: true, rankingPeriod }];
+    if (zpin) orClauses.push({ playerZpin: zpin.toUpperCase(), isActive: true, rankingPeriod });
 
     const rankings = await Ranking.find({ $or: orClauses })
       .sort({ category: 1 });
@@ -175,6 +203,10 @@ export const updateTournamentPoints = async (req, res) => {
       result => result.tournamentName === tournamentName && result.year === year
     );
 
+    if (existingResultIndex >= 0 && ranking.tournamentResults[existingResultIndex].carriedOver) {
+      return res.status(400).json({ success: false, message: CARRIED_MESSAGE(ranking) });
+    }
+
     if (existingResultIndex >= 0) {
       // Update existing result
       ranking.tournamentResults[existingResultIndex] = {
@@ -224,6 +256,10 @@ export const deleteTournamentResult = async (req, res) => {
     const ranking = await Ranking.findById(id);
     if (!ranking) {
       return res.status(404).json({ success: false, message: 'Ranking not found' });
+    }
+
+    if (ranking.tournamentResults.find(r => r._id.toString() === resultId)?.carriedOver) {
+      return res.status(400).json({ success: false, message: CARRIED_MESSAGE(ranking) });
     }
 
     const before = ranking.tournamentResults.length;

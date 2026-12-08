@@ -6,7 +6,10 @@ const tournamentResultSchema = new mongoose.Schema({
   points: { type: Number, required: true },
   position: { type: String },
   upsetBonus: { type: Number, default: 0 }, // +3 per seeded/ranked upset caused
-  year: { type: Number, required: true }
+  year: { type: Number, required: true },
+  // Copied from the previous year's ranking (two-year window); the original
+  // lives in that year's row and is the one to edit.
+  carriedOver: { type: Boolean, default: false }
 }, { _id: true });
 
 const rankingSchema = new mongoose.Schema({
@@ -117,6 +120,14 @@ rankingSchema.statics.updateRankings = async function (category, rankingPeriod) 
     all[i].previousRank = all[i].rank;
     all[i].rank = rank;
     await all[i].save();
+  }
+  // The next year's ranking carries this year's results: keep it in step.
+  if (/^\d{4}$/.test(String(rankingPeriod))) {
+    const next = String(Number(rankingPeriod) + 1);
+    if (await this.exists({ rankingPeriod: next, isActive: true })) {
+      const { carryOverRankings } = await import('../services/rankingRollover.js');
+      await carryOverRankings(Number(next), { category });
+    }
   }
   return all;
 };
